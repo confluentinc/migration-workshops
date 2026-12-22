@@ -22,7 +22,14 @@ Complete [Step 1: Discover and Plan](../STEP-1-DISCOVER/README.md) before starti
    --subnet-cidrs "10.0.10.0/24","10.0.20.0/24","10.0.30.0/24"
   ```
 
-2. Export the target infrastructure values for use in subsequent steps:
+2. Apply the generated Terraform to create the Confluent Cloud environment, cluster and PrivateLink (`kcp create-asset` only generates the files). Terraform may ask for your Confluent Cloud API key and secret (Cloud resource management):
+  ```bash
+   cd ~/target_infra
+   terraform init
+   terraform apply
+  ```
+
+3. Export the target infrastructure values for use in subsequent steps:
   ```bash
    export TARGET_ENV_ID=$(cd ~/target_infra && terraform output -raw environment_id)
    export TARGET_CLUSTER_ID=$(cd ~/target_infra && terraform output -raw cluster_id)
@@ -58,6 +65,9 @@ Complete [Step 1: Discover and Plan](../STEP-1-DISCOVER/README.md) before starti
 
 3. When prompted, enter your Confluent Cloud API Key details (if you don't have a Confluent Cloud API Key, see the [Workshop Introduction](../README.md) prerequisites), SASL username ("msk-user") and password ("ChangeMe123!") for the MSK cluster, and Cluster API key. Terraform will begin deploying the necessary resources.
 4. After the terraform deployment completes successfully, you can navigate to the [Confluent Cloud Console](https://confluent.cloud/go/cluster) and view your newly-created target resources.
+
+> **Note:** the cluster link is created by a script that runs **once**, when the `external_outbound_cluster_link` EC2 instance boots. If the apply stopped part-way (for example on a name conflict) the link may not exist. Check with `curl -s -u "$CC_API_KEY:$CC_API_SECRET" "$TARGET_REST_ENDPOINT/kafka/v3/clusters/$TARGET_CLUSTER_ID/links"`: an empty `data` list means it was not created. After fixing the cause, recreate the instance with `terraform apply -replace='module.external_outbound_cluster_link.aws_instance.external_outbound_cluster_link'`.
+> If another deployment in the same AWS account already uses `name_prefix = "msk"`, the load balancers `msk-broker-N-vpces-nlb` collide: set a unique `name_prefix` in `~/migration-infra/main.tf` before applying.
 
 ### Configure Confluent Cloud Credentials
 

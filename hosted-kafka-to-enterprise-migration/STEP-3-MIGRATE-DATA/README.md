@@ -86,7 +86,7 @@ In [Step 1](../STEP-1-DISCOVER/README.md), KCP discovered the ACLs from your MSK
   ```
 2. **Apply the generated Terraform**:
   ```bash
-   cd ~/msk-migration-cluster_kafka_acls
+   cd ~/<cluster_name>_kafka_acls   # find it with: ls -d ~/*kafka_acls*
    terraform init
    terraform apply --auto-approve
   ```
@@ -118,7 +118,7 @@ In [Step 1](../STEP-1-DISCOVER/README.md), KCP discovered the `orders-key` and `
   ```bash
    cd ~/
    kcp scan schema-registry --sr-type glue --state-file kcp-state.json \
-   --region us-west-2 --registry-name dev-msk-schemas
+   --region us-west-2 --registry-name <GLUE_REGISTRY_NAME>
   ```
 2. **Get your Confluent Cloud Schema Registry REST endpoint**:
   ```bash
@@ -130,7 +130,7 @@ In [Step 1](../STEP-1-DISCOVER/README.md), KCP discovered the `orders-key` and `
    cd ~/
    kcp create-asset migrate-schemas \
    --state-file kcp-state.json \
-   --glue-registry dev-msk-schemas \
+   --glue-registry <GLUE_REGISTRY_NAME> \
    --region us-west-2 \
    --cc-sr-rest-endpoint <CC_SR_REST_ENDPOINT>
   ```
@@ -140,8 +140,22 @@ In [Step 1](../STEP-1-DISCOVER/README.md), KCP discovered the `orders-key` and `
 
    confluent api-key create --resource <lsrc-xxxxx> -o json
   ```
-   Export the returned key/secret (plus the endpoint) so the Confluent Terraform provider picks them up:
+   The generated Terraform reads these as input variables. Export them as `TF_VAR_*` (or enter them when `terraform apply` prompts for them):
+  ```bash
+   export TF_VAR_confluent_cloud_api_key="<CLOUD_API_KEY>"                 # Cloud resource management key
+   export TF_VAR_confluent_cloud_api_secret="<CLOUD_API_SECRET>"
+   export TF_VAR_confluent_cloud_schema_registry_url="<CC_SR_REST_ENDPOINT>"
+   export TF_VAR_confluent_cloud_schema_registry_api_key="<SR_API_KEY>"     # the key just created
+   export TF_VAR_confluent_cloud_schema_registry_api_secret="<SR_API_SECRET>"
+   export TF_VAR_schema_registry_cluster_id="<lsrc-xxxxx>"
+  ```
+   Run `grep -n 'variable ' ~/migrate_schemas/variables.tf` to see the exact list for your version of `kcp`.
+   > **Note:** do not export variables named `SCHEMA_REGISTRY_*` in the shell where you run Terraform: the Confluent provider also reads those, and it fails with `All 4 schema_registry_api_key, ... attributes should be set or not set at the same time` if only some are set.
+
    Verify the key works before applying (should return `[]` or a list of subjects, not `401`):
+  ```bash
+   curl -s -u "<SR_API_KEY>:<SR_API_SECRET>" "<CC_SR_REST_ENDPOINT>/subjects"
+  ```
 5. **Apply the generated Terraform**:
   ```bash
    cd ~/migrate_schemas
@@ -161,7 +175,11 @@ In [Step 1](../STEP-1-DISCOVER/README.md), KCP discovered the `orders-key` and `
   - Navigate to **Schema Registry** in the Confluent Cloud Console
   - Verify that schemas for `orders-key` and `orders-value` are present
   - Check schema versions and compatibility settings
-   You can also verify using the script:
+   You can also verify using the script (it reads `SCHEMA_REGISTRY_URL`, `SCHEMA_REGISTRY_API_KEY` and `SCHEMA_REGISTRY_API_SECRET`; set them in a **different** shell from the one used for Terraform):
+  ```bash
+   cd ~/clients
+   python3 setup_schemas.py list
+  ```
 
 </details>
 
@@ -170,7 +188,7 @@ In [Step 1](../STEP-1-DISCOVER/README.md), KCP discovered the `orders-key` and `
 <details>
 <summary><b>Optional: Migrate Connectors</b></summary>
 
-In [Step 0](../STEP-0-SETUP/README.md), you verified that an S3 Sink connector (`dev-orders-s3-sink`) is running on MSK Connect. Now you'll recreate it as a fully-managed connector in Confluent Cloud through the Confluent Cloud Console.
+In [Step 0](../STEP-0-SETUP/README.md), you verified that an S3 Sink connector (`<environment>-orders-s3-sink`) is running on MSK Connect. Now you'll recreate it as a fully-managed connector in Confluent Cloud through the Confluent Cloud Console.
 
 > **Note:** KCP v0.8.2 removed MSK Connect scanning, so `kcp discover` no longer captures connectors in `kcp-state.json` and `kcp create-asset migrate-connectors msk` finds nothing to migrate. Deploy the fully-managed connector through the Console instead.
 
@@ -184,7 +202,11 @@ In [Step 0](../STEP-0-SETUP/README.md), you verified that an S3 Sink connector (
   - Navigate to **Connectors** in the Confluent Cloud Console
   - Verify that the `orders-s3-sink` connector is running
   - Check connector metrics and logs
-   You can also verify the connector using the CLI:
+   You can also verify the connector using the helper script:
+  ```bash
+   cd ~/clients
+   python3 setup_connector.py cc-status orders-s3-sink
+  ```
 
 </details>
 

@@ -53,9 +53,24 @@ First, we need to create a sample hosted Kafka environment - in this case, an Am
   ```
 3. Set the environment variables for your AWS role. Make sure to enter your own values for `<YOUR_AWS_ACCESS_KEY_ID>`, `<YOUR_AWS_SECRET_ACCESS_KEY>`, and `<YOUR_AWS_SESSION_TOKEN>`.
   For Unix systems:
-    For Windows systems:
+  ```bash
+    export AWS_ACCESS_KEY_ID="<YOUR_AWS_ACCESS_KEY_ID>"
+    export AWS_SECRET_ACCESS_KEY="<YOUR_AWS_SECRET_ACCESS_KEY>"
+    export AWS_SESSION_TOKEN="<YOUR_AWS_SESSION_TOKEN>"
+  ```
+    For Windows systems (PowerShell):
+  ```powershell
+    $env:AWS_ACCESS_KEY_ID="<YOUR_AWS_ACCESS_KEY_ID>"
+    $env:AWS_SECRET_ACCESS_KEY="<YOUR_AWS_SECRET_ACCESS_KEY>"
+    $env:AWS_SESSION_TOKEN="<YOUR_AWS_SESSION_TOKEN>"
+  ```
+  > **Note:** these variables only exist in the terminal where you set them. Run the next step in the same terminal.
 4. Deploy the starting workshop resources.
   For an interactive selector that lets you opt in to the ACL, Schema, and Connector migration tracks:
+  ```bash
+    ./deploy.sh
+  ```
+  > **Note:** the AWS resources are named after the `environment` and `cluster_name` values in `terraform/terraform.tfvars` (default `dev` and `msk-migration-cluster`). If you share an AWS account with other people running this workshop, change both to unique values (for example `environment = "<your-name>"`) **before** deploying, otherwise creation can fail with `already exists` errors. The commands in later steps then use your names in place of `dev-...`.
 
 The Terraform script will take approximately 30-40 minutes to deploy. When the script completes, be sure to save the Terraform output values to a note. We will use these values in later workshop sections.
 

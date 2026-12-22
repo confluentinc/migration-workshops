@@ -21,7 +21,7 @@ The bastion host will serve as the migration control plane for moving data from 
 
 #### Instructions
 
-1. Navigate to the [AWS EC2 Console](https://us-west-2.console.aws.amazon.com/ec2/home?region=us-west-2#Instances:instanceState=running) and click the instance ID for the `dev-migration-bastion-host` instance.
+1. Navigate to the [AWS EC2 Console](https://us-west-2.console.aws.amazon.com/ec2/home?region=us-west-2#Instances:instanceState=running) and click the instance ID for the `<environment>-migration-bastion-host` instance (`dev-migration-bastion-host` with the default settings).
 
 2. Select the **Connect** button.
 
@@ -174,7 +174,7 @@ The Terraform deployment automatically created an MSK Connect S3 Sink connector 
    python3 setup_connector.py msk-list
    ```
 
-   You should see a connector named `dev-orders-s3-sink` with state `RUNNING`.
+   You should see a connector named `<environment>-orders-s3-sink` (`dev-orders-s3-sink` with the default settings) with state `RUNNING`. If you changed `environment`, run the script with that name: `export MSK_CONNECTOR_NAME="<environment>-orders-s3-sink"`.
 
 2. Get detailed status of the orders S3 sink connector:
    ```bash
