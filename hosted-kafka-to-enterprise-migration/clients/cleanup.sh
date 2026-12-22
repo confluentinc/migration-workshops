@@ -5,12 +5,19 @@
 
 set -uo pipefail
 
+# kcp names these folders differently across versions (migration-infra / migration_infra)
+# and derives the ACL folder from the cluster name (<cluster_name>_kafka_acls).
+pick_dir() { for d in "$@"; do [[ -d "$d" ]] && { echo "$d"; return; }; done; echo "$1"; }
+MIGRATION_INFRA_DIR=$(pick_dir "$HOME/migration-infra" "$HOME/migration_infra")
+ACL_DIRS=()
+for d in "$HOME"/migrate_acls "$HOME"/*_kafka_acls; do [[ -d "$d" ]] && ACL_DIRS+=("$d"); done
+
 DIRS_ORDERED=(
   "$HOME/migrate_topics"
   "$HOME/migrate_schemas"
-  "$HOME/migrate_acls"
+  ${ACL_DIRS[@]+"${ACL_DIRS[@]}"}
   "$HOME/migrate_connectors"
-  "$HOME/migration_infra"
+  "$MIGRATION_INFRA_DIR"
   "$HOME/target_infra"
 )
 
@@ -65,12 +72,12 @@ echo ""
 
 echo "Step 1: Removing prevent_destroy protections..."
 remove_prevent_destroy "$HOME/target_infra"
-remove_prevent_destroy "$HOME/migration_infra"
+remove_prevent_destroy "$MIGRATION_INFRA_DIR"
 echo ""
 
 # --- Check for required credentials for migration_infra ---
 
-if [[ -d "$HOME/migration_infra" ]]; then
+if [[ -d "$MIGRATION_INFRA_DIR" ]]; then
   missing_vars=()
   [[ -z "${TF_VAR_confluent_cloud_api_key:-}" ]] && missing_vars+=("TF_VAR_confluent_cloud_api_key")
   [[ -z "${TF_VAR_confluent_cloud_api_secret:-}" ]] && missing_vars+=("TF_VAR_confluent_cloud_api_secret")
@@ -78,7 +85,7 @@ if [[ -d "$HOME/migration_infra" ]]; then
   [[ -z "${TF_VAR_msk_password:-}" ]] && missing_vars+=("TF_VAR_msk_password")
 
   if [[ ${#missing_vars[@]} -gt 0 ]]; then
-    echo "migration_infra requires credentials. The following env vars are not set:"
+    echo "$(basename "$MIGRATION_INFRA_DIR") requires credentials. The following env vars are not set:"
     for v in "${missing_vars[@]}"; do
       echo "  - $v"
     done

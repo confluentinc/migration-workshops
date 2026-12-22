@@ -12,6 +12,20 @@ from kafka.errors import KafkaError
 
 from kafka_config import ConfigManager
 
+# Marker returned for messages whose value is not valid JSON, so one bad message
+# cannot block the consumer (a deserializer error is raised from poll() and the
+# offset never advances past the bad record).
+_INVALID = object()
+
+
+def _deserialize_value(raw):
+    if raw is None:
+        return None
+    try:
+        return json.loads(raw.decode('utf-8'))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return _INVALID
+
 class OrdersConsumer:
     def __init__(self, group_id: str = "orders-consumer-group"):
         self.config_manager = ConfigManager()
@@ -30,12 +44,12 @@ class OrdersConsumer:
                 if assignment:
                     print("📊 Current Consumer Group Offsets:")
                     for topic_partition in assignment:
-                        position = self.consumer.position([topic_partition])
-                        committed = self.consumer.committed([topic_partition])
+                        position = self.consumer.position(topic_partition)
+                        committed = self.consumer.committed(topic_partition)
                         print(f"   Topic: {topic_partition.topic}, "
                               f"Partition: {topic_partition.partition}, "
-                              f"Current Position: {position[0] if position else 'N/A'}, "
-                              f"Committed Offset: {committed[0] if committed else 'N/A'}")
+                              f"Current Position: {position if position is not None else 'N/A'}, "
+                              f"Committed Offset: {committed if committed is not None else 'N/A'}")
                 else:
                     print("📊 No partitions currently assigned to consumer")
                 print("-" * 80)
@@ -52,7 +66,7 @@ class OrdersConsumer:
             consumer_config = {
                 **kafka_config,
                 'group_id': self.group_id,
-                'value_deserializer': lambda m: json.loads(m.decode('utf-8')),
+                'value_deserializer': _deserialize_value,
                 'key_deserializer': lambda k: k.decode('utf-8') if k else None,
                 'auto_offset_reset': 'earliest',
                 'enable_auto_commit': True,
@@ -96,6 +110,11 @@ class OrdersConsumer:
         """Process a single order message"""
         try:
             order = message.value
+
+            if order is _INVALID or not isinstance(order, dict):
+                print(f"⚠️  Skipping message that is not a valid JSON order "
+                      f"[Partition:{message.partition} | Offset:{message.offset}]")
+                return False
             
             # Validate order structure
             required_fields = ['order_id', 'customer_id', 'total_amount', 'timestamp']

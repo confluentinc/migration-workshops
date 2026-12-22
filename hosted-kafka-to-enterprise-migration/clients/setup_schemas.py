@@ -168,7 +168,7 @@ def glue_list_schemas():
     """List schemas in the AWS Glue Schema Registry"""
     import boto3
 
-    registry_name = os.getenv("GLUE_REGISTRY_NAME", "dev-msk-schemas")
+    registry_name = os.getenv("GLUE_REGISTRY_NAME", f"{os.getenv('WORKSHOP_ENVIRONMENT', 'dev')}-msk-schemas")
     region = os.getenv("AWS_REGION", os.getenv("AWS_DEFAULT_REGION", "us-west-2"))
 
     client = boto3.client("glue", region_name=region)
@@ -212,7 +212,7 @@ def glue_verify_schemas():
     """Verify that expected orders schemas exist in Glue"""
     import boto3
 
-    registry_name = os.getenv("GLUE_REGISTRY_NAME", "dev-msk-schemas")
+    registry_name = os.getenv("GLUE_REGISTRY_NAME", f"{os.getenv('WORKSHOP_ENVIRONMENT', 'dev')}-msk-schemas")
     region = os.getenv("AWS_REGION", os.getenv("AWS_DEFAULT_REGION", "us-west-2"))
 
     client = boto3.client("glue", region_name=region)
