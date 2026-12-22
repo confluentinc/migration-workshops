@@ -42,9 +42,10 @@ Before cleaning up migration infrastructure, remove the Gateway and Kubernetes r
    Navigate to the ACL folder on your bastion host (`ls -d ~/*kafka_acls*`) and destroy the Terraform resources.
   **Optional: Migrated connectors**
    Connectors were deployed through the Confluent Cloud Console, not Terraform — you'll delete them in the [Check for Remaining Confluent Cloud Resources](#check-for-remaining-confluent-cloud-resources) section below.
-> **Note:** `kcp` generates `migration-infra` and `target_infra` with `prevent_destroy = true`, so `terraform destroy` fails until you remove it. Run this first:
+> **Note:** `kcp` generates `migration-infra` and `target_infra` with `prevent_destroy = true`, so `terraform destroy` fails until you remove it (the setting is also in sub-folders such as `target_infra/confluent_cloud/`, hence the recursive search). Run this first:
 > ```bash
-> sed -i 's/prevent_destroy\s*=\s*true/prevent_destroy = false/g' ~/migration-infra/*.tf ~/target_infra/*.tf
+> find ~/migration-infra ~/target_infra -name '*.tf' -type f -not -path '*/.terraform/*' \
+>   -exec sed -i 's/prevent_destroy[[:space:]]*=[[:space:]]*true/prevent_destroy = false/g' {} +
 > ```
 
 2. Navigate to the `migration-infra` folder on your bastion host and destroy the Terraform resources.
