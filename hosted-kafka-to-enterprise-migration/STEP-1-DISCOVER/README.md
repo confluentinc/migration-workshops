@@ -24,7 +24,13 @@ Complete [Step 0: Setup](../STEP-0-SETUP/README.md) before starting Step 1.
   ```
   > **Tip:** You can use `--skip-topics`, `--skip-costs`, or `--skip-metrics` flags to speed up discovery if you don't need those details.
    This command generates two files (`kcp-state.json` and `msk-credentials.yaml`) that contain information about your MSK resources in your chosen AWS region. You should see a cluster called `msk-migration-cluster` in the output.
-   Export the Cluster ARN for use in subsequent steps:
+   Export the Cluster ARN for use in subsequent steps (replace the cluster name if you changed `cluster_name`):
+  ```bash
+   export CLUSTER_ARN=$(aws kafka list-clusters-v2 --region us-west-2 \
+     --query "ClusterInfoList[?ClusterName=='msk-migration-cluster'].ClusterArn" --output text)
+   echo "$CLUSTER_ARN"
+  ```
+   The output must be an ARN starting with `arn:aws:kafka:`. An empty value makes later `kcp` commands fail with confusing errors.
 4. Add your cluster credentials to the `msk-credentials.yaml` file.
   ```bash
    nano msk-credentials.yaml

@@ -39,12 +39,17 @@ Before cleaning up migration infrastructure, remove the Gateway and Kubernetes r
   **Optional: Destroy migrated schemas**
    Navigate to the `migrate_schemas` folder on your bastion host and destroy the Terraform resources.
   **Optional: Destroy migrated ACLs**
-   Navigate to the `migrate_acls` folder on your bastion host and destroy the Terraform resources.
+   Navigate to the ACL folder on your bastion host (`ls -d ~/*kafka_acls*`) and destroy the Terraform resources.
   **Optional: Migrated connectors**
    Connectors were deployed through the Confluent Cloud Console, not Terraform — you'll delete them in the [Check for Remaining Confluent Cloud Resources](#check-for-remaining-confluent-cloud-resources) section below.
-2. Navigate to the `migration_infra` folder on your bastion host and destroy the Terraform resources.
+> **Note:** `kcp` generates `migration-infra` and `target_infra` with `prevent_destroy = true`, so `terraform destroy` fails until you remove it. Run this first:
+> ```bash
+> sed -i 's/prevent_destroy\s*=\s*true/prevent_destroy = false/g' ~/migration-infra/*.tf ~/target_infra/*.tf
+> ```
+
+2. Navigate to the `migration-infra` folder on your bastion host and destroy the Terraform resources.
   ```bash
-   cd ~/migration_infra
+   cd ~/migration-infra
    terraform destroy
   ```
    You'll need to enter your Confluent Cloud API Key and API Secret from the [Workshop Introduction](../README.md). Note, this is **not** the Cluster API Key created with the `migration_infra` resources. You'll also need to re-enter the SASL username and password for the MSK cluster.
@@ -81,8 +86,8 @@ Before cleaning up migration infrastructure, remove the Gateway and Kubernetes r
 
 ### Verify AWS Resource Deletion
 
-1. In your AWS account, verify that the `dev-msk-vpc` was deleted.
-2. In **Amazon S3**, confirm that your Amazon S3 Bucket beginning with `dev-msk-logs-` was deleted. You may have to empty the bucket in order to delete it.
+1. In your AWS account, verify that the `<environment>-msk-vpc` (`dev-msk-vpc` with the default settings) was deleted.
+2. In **Amazon S3**, confirm that your Amazon S3 Bucket beginning with `<environment>-msk-logs-` was deleted. You may have to empty the bucket in order to delete it.
 
 ### Workshop Completion
 
