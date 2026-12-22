@@ -63,6 +63,20 @@ resource "aws_route_table_association" "msk_private_rta" {
   route_table_id = aws_route_table.msk_private_rt.id
 }
 
+# S3 Gateway endpoint so MSK Connect (running in the private subnets, which have
+# no NAT or internet route) can reach S3. Gateway endpoints have no hourly cost.
+resource "aws_vpc_endpoint" "s3" {
+  count             = var.enable_connector_migration ? 1 : 0
+  vpc_id            = aws_vpc.msk_vpc.id
+  service_name      = "com.amazonaws.${var.aws_region}.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = [aws_route_table.msk_private_rt.id]
+
+  tags = {
+    Name = "${var.environment}-s3-endpoint"
+  }
+}
+
 
 
 # Security Group for MSK Cluster (Private Access Only)
