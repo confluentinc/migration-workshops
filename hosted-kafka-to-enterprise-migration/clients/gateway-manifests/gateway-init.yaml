@@ -11,8 +11,8 @@ metadata:
 spec:
   replicas: 2
   image:
-    application: confluentinc/cpc-gateway:1.2.0-1-ubi9
-    init: confluentinc/confluent-init-container:3.2.1
+    application: confluentinc/cpc-gateway:1.4.0-3-ubi9
+    init: confluentinc/confluent-init-container:3.4.1
   secretStores:
     - name: vault-store
       provider:
@@ -52,7 +52,9 @@ spec:
         name: source-msk
         bootstrapServerId: SCRAM
       security:
-        auth: passthrough
+        cluster:
+          source-msk:
+            auth: passthrough
     - name: scram-registration-route
       endpoint: localhost:9599
       brokerIdentificationStrategy:
@@ -61,8 +63,6 @@ spec:
         name: confluent-cloud
         bootstrapServerId: SASL_PLAIN
       security:
-        auth: swap
-        secretStore: vault-store
         client:
           authentication:
             type: scram
@@ -70,11 +70,15 @@ spec:
               alterScramCredentials: true
               admin:
                 secretRef: scram-admin-credentials
+              secretStore: vault-store
         cluster:
-          authentication:
-            type: plain
-            jaasConfigPassThrough:
-              secretRef: plain-jaas
+          confluent-cloud:
+            auth: swap
+            secretStore: vault-store
+            authentication:
+              type: plain
+              jaasConfigPassThrough:
+                secretRef: plain-jaas
   externalAccess:
     type: loadBalancer
     loadBalancer:

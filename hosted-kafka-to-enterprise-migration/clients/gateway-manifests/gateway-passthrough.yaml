@@ -15,8 +15,8 @@ metadata:
 spec:
   replicas: 2
   image:
-    application: confluentinc/cpc-gateway:1.2.0-1-ubi9
-    init: confluentinc/confluent-init-container:3.2.1
+    application: confluentinc/cpc-gateway:1.4.0-3-ubi9
+    init: confluentinc/confluent-init-container:3.4.1
   streamingDomains:
     - name: source-msk
       type: kafka
@@ -39,7 +39,9 @@ spec:
         name: source-msk
         bootstrapServerId: SCRAM
       security:
-        auth: passthrough
+        cluster:
+          source-msk:
+            auth: passthrough
   externalAccess:
     type: loadBalancer
     loadBalancer:
