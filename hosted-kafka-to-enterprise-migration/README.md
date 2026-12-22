@@ -29,7 +29,8 @@ To perform this workshop yourself, you will need the following:
   - **AWS CLI** - Terraform uses the AWS CLI to manage AWS resources
   For Mac:
   ```bash
-  brew install awscli git terraform
+  brew tap hashicorp/tap
+  brew install awscli git hashicorp/tap/terraform
   ```
   For Windows:
   ```cmd
