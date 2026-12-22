@@ -74,7 +74,7 @@ def get_msk_connector_status(connector_name: str = None):
     try:
         # If no connector name provided, look for orders-s3-sink
         if not connector_name:
-            connector_name = os.getenv("MSK_CONNECTOR_NAME", "dev-orders-s3-sink")
+            connector_name = os.getenv("MSK_CONNECTOR_NAME", f"{os.getenv('WORKSHOP_ENVIRONMENT', 'dev')}-orders-s3-sink")
         
         # List connectors and find the one matching the name
         response = client.list_connectors()
@@ -143,12 +143,13 @@ def check_s3_output():
     
     bucket_name = os.getenv("S3_BUCKET_NAME")
     if not bucket_name:
-        print("⚠️  S3_BUCKET_NAME not set. Looking for orders-archive bucket...")
+        workshop_env = os.getenv("WORKSHOP_ENVIRONMENT", "dev")
+        print(f"⚠️  S3_BUCKET_NAME not set. Looking for a bucket starting with {workshop_env}-orders-archive...")
         # Try to find the bucket
         s3 = boto3.client('s3')
         response = s3.list_buckets()
         for bucket in response.get('Buckets', []):
-            if 'orders-archive' in bucket['Name']:
+            if bucket['Name'].startswith(f"{workshop_env}-orders-archive"):
                 bucket_name = bucket['Name']
                 break
     
