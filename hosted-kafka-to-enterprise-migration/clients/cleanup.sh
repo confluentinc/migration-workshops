@@ -28,11 +28,14 @@ declare -A RESULTS
 remove_prevent_destroy() {
   local dir="$1"
   if [[ -d "$dir" ]]; then
+    # kcp puts resources in sub-modules (e.g. target_infra/confluent_cloud/main.tf),
+    # so search recursively, skipping downloaded modules in .terraform/.
     local tf_files
-    tf_files=$(find "$dir" -maxdepth 1 -name '*.tf' -type f)
+    tf_files=$(find "$dir" -name '*.tf' -type f -not -path '*/.terraform/*')
     if [[ -n "$tf_files" ]]; then
       echo "  Removing prevent_destroy in $dir..."
-      sed -i 's/prevent_destroy\s*=\s*true/prevent_destroy = false/g' "$dir"/*.tf
+      find "$dir" -name '*.tf' -type f -not -path '*/.terraform/*' \
+        -exec sed -i 's/prevent_destroy[[:space:]]*=[[:space:]]*true/prevent_destroy = false/g' {} +
     fi
   fi
 }
